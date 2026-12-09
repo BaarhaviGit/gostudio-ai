@@ -1,7 +1,9 @@
 "use client";
 
 import type { AnswerPayload, ChatMessage } from "@/lib/chat-types";
+import { useState } from "react";
 import { ArtifactCard } from "./ArtifactCard";
+import { CheckIcon, CopyIcon, PencilIcon } from "./icons";
 import { PendingInputCard } from "./PendingInputCard";
 import { ProgressCard } from "./ProgressCard";
 
@@ -19,6 +21,87 @@ type Props = {
   ) => void;
 };
 
+const ACTION =
+  "flex items-center gap-1 rounded-md px-1.5 py-1 font-poppins text-[11px] text-muted transition hover:bg-surface-strong hover:text-foreground";
+
+async function copyText(value: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(value);
+    return true;
+  } catch {
+    // Fallback for browsers or contexts without async clipboard access.
+    try {
+      const area = document.createElement("textarea");
+      area.value = value;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+function MessageActions({
+  text,
+  imageUrl,
+  onEdit,
+}: {
+  text: string;
+  imageUrl?: string | null;
+  onEdit: (url: string) => void;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  if (!text && !imageUrl) return null;
+
+  async function copy() {
+    const ok = await copyText(text);
+    if (!ok) return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1500);
+  }
+
+  return (
+    <div className="flex items-center gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+      {text ? (
+        <button
+          type="button"
+          onClick={copy}
+          aria-label={copied ? "Copied" : "Copy text"}
+          title="Copy text"
+          className={ACTION}
+        >
+          {copied ? (
+            <CheckIcon className="h-3.5 w-3.5" />
+          ) : (
+            <CopyIcon className="h-3.5 w-3.5" />
+          )}
+          {copied ? "Copied" : "Copy"}
+        </button>
+      ) : null}
+
+      {imageUrl ? (
+        <button
+          type="button"
+          onClick={() => onEdit(imageUrl)}
+          aria-label="Edit this image"
+          title="Use this image as an edit reference"
+          className={ACTION}
+        >
+          <PencilIcon className="h-3.5 w-3.5" />
+          Edit this
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 export function ChatThread({
   messages,
   running,
@@ -28,7 +111,7 @@ export function ChatThread({
   onAnswer,
 }: Props) {
   return (
-    <div className="flex flex-1 flex-col gap-4 py-4">
+    <div className="flex flex-col gap-4 py-4">
       {messages.map((message, index) => {
         const isLast = index === messages.length - 1;
 
@@ -37,7 +120,7 @@ export function ChatThread({
             <div
               key={message.id}
               id={`message-${message.id}`}
-              className="flex scroll-mt-20 flex-col items-end gap-2"
+              className="group flex scroll-mt-20 flex-col items-end gap-1"
             >
               {message.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -50,6 +133,11 @@ export function ChatThread({
               <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[var(--accent-soft)] px-4 py-2.5 text-sm text-foreground">
                 {message.text}
               </div>
+              <MessageActions
+                text={message.text}
+                imageUrl={message.imageUrl}
+                onEdit={onEdit}
+              />
             </div>
           );
         }
@@ -65,7 +153,7 @@ export function ChatThread({
           <div
             key={message.id}
             id={`message-${message.id}`}
-            className="flex scroll-mt-20 flex-col gap-2"
+            className="group flex scroll-mt-20 flex-col gap-2"
           >
             <ProgressCard
               activities={message.activities}
@@ -144,6 +232,8 @@ export function ChatThread({
                 ) : null}
               </div>
             ) : null}
+
+            <MessageActions text={message.text} onEdit={onEdit} />
           </div>
         );
       })}

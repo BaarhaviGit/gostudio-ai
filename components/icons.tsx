@@ -249,6 +249,122 @@ export function PaletteIcon({ className = "h-4 w-4" }: IconProps) {
   );
 }
 
+export function SearchIcon({ className = "h-4 w-4" }: IconProps) {
+  const props = svgProps(className);
+  return (
+    <svg {...props}>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path strokeLinecap="round" d="m15.5 15.5 4.5 4.5" />
+    </svg>
+  );
+}
+
+export function PinIcon({ className = "h-4 w-4" }: IconProps) {
+  const props = svgProps(className);
+  return (
+    <svg {...props}>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M9 3.5h6l-.8 5.2 3 3.3H6.8l3-3.3L9 3.5Z"
+      />
+      <path strokeLinecap="round" d="M12 12v8.5" />
+    </svg>
+  );
+}
+
+export function EllipsisIcon({ className = "h-4 w-4" }: IconProps) {
+  const props = svgProps(className);
+  return (
+    <svg {...props} strokeWidth={2}>
+      <circle cx="5.5" cy="12" r="0.9" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none" />
+      <circle cx="18.5" cy="12" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function ChevronDownIcon({ className = "h-4 w-4" }: IconProps) {
+  const props = svgProps(className);
+  return (
+    <svg {...props}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+export function DownloadIcon({ className = "h-4 w-4" }: IconProps) {
+  const props = svgProps(className);
+  return (
+    <svg {...props}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v11m-4.5-4.5L12 15l4.5-4.5" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V16" />
+    </svg>
+  );
+}
+
+export function ExportIcon({ className = "h-4 w-4" }: IconProps) {
+  const props = svgProps(className);
+  return (
+    <svg {...props}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 15V4m-4.5 4.5L12 4l4.5 4.5" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V16" />
+    </svg>
+  );
+}
+
+export function CopyIcon({ className = "h-4 w-4" }: IconProps) {
+  const props = svgProps(className);
+  return (
+    <svg {...props}>
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2" />
+      <path strokeLinecap="round" d="M15.5 5.5v-1a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h1" />
+    </svg>
+  );
+}
+
+export function PencilIcon({ className = "h-4 w-4" }: IconProps) {
+  const props = svgProps(className);
+  return (
+    <svg {...props}>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="m4 20 4.6-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"
+      />
+      <path strokeLinecap="round" d="m14.5 7.5 2 2" />
+    </svg>
+  );
+}
+
+export function TrashIcon({ className = "h-4 w-4" }: IconProps) {
+  const props = svgProps(className);
+  return (
+    <svg {...props}>
+      <path strokeLinecap="round" d="M4.5 6.5h15M9.5 6V4.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V6" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="m6.5 6 .8 13a1.5 1.5 0 0 0 1.5 1h6.4a1.5 1.5 0 0 0 1.5-1l.8-13M10 10.5v6M14 10.5v6" />
+    </svg>
+  );
+}
+
+export function ArrowDownIcon({ className = "h-4 w-4" }: IconProps) {
+  const props = svgProps(className);
+  return (
+    <svg {...props}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m-6-6 6 6 6-6" />
+    </svg>
+  );
+}
+
+export function CloseIcon({ className = "h-4 w-4" }: IconProps) {
+  const props = svgProps(className);
+  return (
+    <svg {...props}>
+      <path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
 export function ToolGlyph({
   icon,
   className = "h-4 w-4",

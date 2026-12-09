@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   DEFAULT_MODEL,
   MAX_IMAGE_BYTES,
@@ -14,7 +13,9 @@ import {
 import {
   deleteConversation as removeStoredConversation,
   loadConversations,
+  renameConversation,
   saveConversation,
+  setConversationPinned,
   type StoredConversation,
 } from "@/lib/history";
 import {
@@ -52,9 +53,10 @@ import {
 import { AccessCodeModal } from "./AccessCodeModal";
 import { ChatThread } from "./ChatThread";
 import { ConversationSidebar } from "./ConversationSidebar";
-import { HomeIcon, MenuIcon, PanelIcon, PlusIcon } from "./icons";
+import { GenerationsView } from "./GenerationsView";
+import { ArrowDownIcon, MenuIcon } from "./icons";
 import { PromptBox } from "./PromptBox";
-import { ThemeToggle } from "./ThemeToggle";
+import { SearchPalette } from "./SearchPalette";
 import { WelcomeScreen } from "./WelcomeScreen";
 
 function newId(): string {
@@ -195,6 +197,9 @@ export function ChatApp({
   const [inputHint, setInputHint] = useState<string | null>(null);
   const [placeholder, setPlaceholder] = useState<string | null>(null);
   const [scrollTarget, setScrollTarget] = useState<string | null>(null);
+  const [view, setView] = useState<"chat" | "generations">("chat");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [showScrollDown, setShowScrollDown] = useState(false);
   const [accessOpen, setAccessOpen] = useState(false);
   const [accessError, setAccessError] = useState<string | null>(null);
   const [dailyLimit, setDailyLimit] = useState<DailyLimitState>({
@@ -225,6 +230,47 @@ export function ChatApp({
   const { width: sidebarWidth, collapsed: sidebarCollapsed } = sidebarState;
 
   const gallery = useMemo(() => buildGallery(conversations), [conversations]);
+
+  const resetThreadRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    // Keep the keyboard-shortcut handler pointing at the latest action.
+    resetThreadRef.current = resetThread;
+  });
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const mod = event.metaKey || event.ctrlKey;
+      if (!mod) return;
+
+      const key = event.key.toLowerCase();
+
+      if (key === "k") {
+        event.preventDefault();
+        setSearchOpen((open) => !open);
+        return;
+      }
+
+      if (key === "b") {
+        event.preventDefault();
+        setSidebarState((previous) => {
+          const collapsed = !previous.collapsed;
+          saveSidebarCollapsed(collapsed);
+          return { ...previous, collapsed };
+        });
+        return;
+      }
+
+      if (key === "o" && event.shiftKey) {
+        event.preventDefault();
+        setSearchOpen(false);
+        resetThreadRef.current();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     // localStorage only exists in the browser, so history is read after mount;
@@ -818,6 +864,9 @@ export function ChatApp({
     setInputHint(null);
     setPlaceholder(null);
     setScrollTarget(null);
+    setView("chat");
+    setSearchOpen(false);
+    setShowScrollDown(false);
     clearAttachment();
     setDrawerOpen(false);
   }
@@ -847,6 +896,9 @@ export function ChatApp({
     setInputHint(null);
     setPlaceholder(null);
     setScrollTarget(focusMessageId ?? null);
+    setView("chat");
+    setSearchOpen(false);
+    setShowScrollDown(false);
     clearAttachment();
     setDrawerOpen(false);
   }
@@ -884,8 +936,34 @@ export function ChatApp({
   function handleThreadScroll() {
     const element = scrollRef.current;
     if (!element) return;
-    stickToBottomRef.current =
+    const atBottom =
       element.scrollHeight - element.scrollTop - element.clientHeight < 48;
+    stickToBottomRef.current = atBottom;
+    setShowScrollDown(!atBottom);
+  }
+
+  function scrollToBottom() {
+    const element = scrollRef.current;
+    if (!element) return;
+    stickToBottomRef.current = true;
+    setShowScrollDown(false);
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    element.scrollTo({
+      top: element.scrollHeight,
+      behavior: reduced ? "auto" : "smooth",
+    });
+  }
+
+  function renameChat(id: string, title: string) {
+    const next = renameConversation(id, title);
+    setConversations(next.length > 0 ? next : loadConversations());
+  }
+
+  function pinChat(id: string, pinned: boolean) {
+    const next = setConversationPinned(id, pinned);
+    setConversations(next.length > 0 ? next : loadConversations());
   }
 
   function applySidebarWidth(width: number) {
@@ -952,20 +1030,19 @@ export function ChatApp({
     <ConversationSidebar
       conversations={conversations}
       activeId={activeId}
-      gallery={gallery}
+      view={view}
       collapsed={sidebarCollapsed}
       onToggle={toggleSidebar}
-      onExpand={() => {
-        setSidebarState((previous) => {
-          saveSidebarCollapsed(false);
-          return { ...previous, collapsed: false };
-        });
-      }}
       onOpen={openConversation}
-      onOpenGalleryItem={openGalleryItem}
-      onEdit={editArtifact}
-      onDelete={deleteConversation}
       onNew={resetThread}
+      onSearch={() => setSearchOpen(true)}
+      onShowGenerations={() => {
+        setView("generations");
+        setDrawerOpen(false);
+      }}
+      onRename={renameChat}
+      onPin={pinChat}
+      onDelete={deleteConversation}
     />
   );
 
@@ -1020,118 +1097,119 @@ export function ChatApp({
             <ConversationSidebar
               conversations={conversations}
               activeId={activeId}
-              gallery={gallery}
+              view={view}
               collapsed={false}
               mobile
               onToggle={() => setDrawerOpen(false)}
               onOpen={openConversation}
-              onOpenGalleryItem={openGalleryItem}
-              onEdit={editArtifact}
-              onDelete={deleteConversation}
               onNew={resetThread}
+              onSearch={() => setSearchOpen(true)}
+              onShowGenerations={() => {
+                setView("generations");
+                setDrawerOpen(false);
+              }}
+              onRename={renameChat}
+              onPin={pinChat}
+              onDelete={deleteConversation}
             />
           </aside>
         </div>
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 shrink-0 border-b border-line/70 bg-background/85 backdrop-blur">
-          <div className="mx-auto flex w-full max-w-3xl items-center gap-1.5 px-3 py-2.5 sm:gap-2 sm:px-6">
+        <header className="shrink-0 md:hidden">
+          <div className="flex items-center gap-1 px-3 py-2">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open sidebar"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-secondary-foreground transition hover:bg-surface-strong hover:text-foreground md:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-secondary-foreground transition hover:bg-surface-strong hover:text-foreground"
             >
               <MenuIcon />
-            </button>
-
-            {sidebarCollapsed ? (
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                aria-label="Expand sidebar"
-                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-secondary-foreground transition hover:bg-surface-strong hover:text-foreground md:flex"
-              >
-                <PanelIcon collapsed />
-              </button>
-            ) : null}
-
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-sm font-semibold tracking-tight sm:text-base">
-                GoStudio Agent
-              </h1>
-              <p className="truncate text-[11px] text-muted sm:text-xs">
-                Image chat · 8 image models · no video
-              </p>
-            </div>
-
-            <Link
-              href="/"
-              aria-label="Home"
-              title="Home"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-secondary-foreground transition hover:bg-surface-strong hover:text-foreground"
-            >
-              <HomeIcon />
-            </Link>
-
-            <ThemeToggle size="sm" />
-
-            <button
-              type="button"
-              onClick={resetThread}
-              aria-label="New chat"
-              title="New chat"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-[#9333ea] to-[#4f46e5] text-white transition hover:from-[#7e22ce] hover:to-[#4338ca] md:hidden"
-            >
-              <PlusIcon />
             </button>
           </div>
         </header>
 
-        <div className="mx-auto flex w-full max-w-3xl min-h-0 flex-1 flex-col px-3 sm:px-6">
-          {messages.length === 0 ? (
-            <div className="flex min-h-0 flex-1 flex-col justify-center overflow-y-auto py-6">
-              <WelcomeScreen onPick={pickStarter} />
-            </div>
-          ) : (
-            <div
-              ref={scrollRef}
-              onScroll={handleThreadScroll}
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-            >
-              <ChatThread
-                messages={messages}
-                running={running}
-                retryDisabled={dailyLimit.reached}
-                onRetry={retry}
-                onEdit={editArtifact}
-                onAnswer={answerPending}
-              />
-            </div>
-          )}
+        {view === "generations" ? (
+          <GenerationsView
+            items={gallery}
+            onOpen={openGalleryItem}
+            onEdit={editArtifact}
+            onBack={() => setView("chat")}
+          />
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col">
+            {messages.length === 0 ? (
+              <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+                <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-3 py-6 sm:px-6">
+                  <WelcomeScreen onPick={pickStarter} />
+                </div>
+              </div>
+            ) : (
+              <div
+                ref={scrollRef}
+                onScroll={handleThreadScroll}
+                className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain"
+              >
+                <div className="mx-auto w-full max-w-3xl px-3 sm:px-6">
+                  <ChatThread
+                    messages={messages}
+                    running={running}
+                    retryDisabled={dailyLimit.reached}
+                    onRetry={retry}
+                    onEdit={editArtifact}
+                    onAnswer={answerPending}
+                  />
+                </div>
+              </div>
+            )}
 
-          <div className="shrink-0 pb-3 pt-2">
-            <PromptBox
-              value={promptValue}
-              onValueChange={setPromptValue}
-              onSend={send}
-              disabled={running}
-              model={model}
-              onModelChange={setModel}
-              attachment={attachment}
-              attachmentError={attachmentError}
-              hint={inputHint}
-              placeholder={placeholder}
-              dailyLimit={dailyLimit}
-              onSelectFile={selectFile}
-              onRemoveAttachment={clearAttachment}
-              textareaRef={textareaRef}
-              attachButtonRef={attachButtonRef}
-            />
+            <div className="shrink-0">
+              <div className="relative mx-auto w-full max-w-3xl px-3 pb-3 pt-2 sm:px-6">
+                {showScrollDown ? (
+                  <button
+                    type="button"
+                    onClick={scrollToBottom}
+                    aria-label="Scroll to bottom"
+                    title="Scroll to bottom"
+                    className="absolute bottom-full left-1/2 z-10 mb-2 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-line bg-background text-secondary-foreground shadow-card transition hover:bg-surface-strong hover:text-foreground"
+                  >
+                    <ArrowDownIcon className="h-4 w-4" />
+                  </button>
+                ) : null}
+
+                <PromptBox
+                  value={promptValue}
+                  onValueChange={setPromptValue}
+                  onSend={send}
+                  disabled={running}
+                  model={model}
+                  onModelChange={setModel}
+                  attachment={attachment}
+                  attachmentError={attachmentError}
+                  hint={inputHint}
+                  placeholder={placeholder}
+                  dailyLimit={dailyLimit}
+                  onSelectFile={selectFile}
+                  onRemoveAttachment={clearAttachment}
+                  textareaRef={textareaRef}
+                  attachButtonRef={attachButtonRef}
+                />
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </div>
+
+      {searchOpen ? (
+        <SearchPalette
+          conversations={conversations}
+          onClose={() => setSearchOpen(false)}
+          onOpen={(conversation, messageId) =>
+            openConversation(conversation, messageId ?? undefined)
+          }
+        />
+      ) : null}
 
       {accessOpen ? (
         <AccessCodeModal

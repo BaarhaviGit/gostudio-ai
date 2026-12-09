@@ -5,7 +5,20 @@ export type StoredConversation = {
   title: string;
   messages: ChatMessage[];
   updatedAt: number;
+  /** Pinned chats appear in their own sidebar section. */
+  pinned?: boolean;
+  /** Title chosen by the user; overrides the auto-generated title. */
+  customTitle?: string;
 };
+
+/** The title shown in the UI, preferring the user's custom title. */
+export function conversationTitle(conversation: StoredConversation): string {
+  const custom = conversation.customTitle?.trim();
+  if (custom) return custom.slice(0, 120);
+
+  const auto = conversation.title?.trim();
+  return auto ? auto.slice(0, 120) : "New chat";
+}
 
 const STORAGE_KEY = "gostudio:conversations:v1";
 const MAX_CONVERSATIONS = 30;
@@ -89,6 +102,10 @@ function sanitizeConversation(value: unknown): StoredConversation | null {
       typeof entry.updatedAt === "number" && Number.isFinite(entry.updatedAt)
         ? entry.updatedAt
         : Date.now(),
+    ...(entry.pinned === true ? { pinned: true } : {}),
+    ...(typeof entry.customTitle === "string" && entry.customTitle.trim()
+      ? { customTitle: entry.customTitle.slice(0, 120) }
+      : {}),
   };
 }
 
@@ -135,20 +152,63 @@ export function saveConversation(
       -MAX_MESSAGES_PER_CONVERSATION,
     );
 
+    const all = loadConversations();
+    const previous = all.find((candidate) => candidate.id === conversation.id);
+    const pinned = conversation.pinned ?? previous?.pinned;
+    const customTitle = conversation.customTitle ?? previous?.customTitle;
+
     const entry: StoredConversation = {
       id: conversation.id,
       title: conversation.title.slice(0, 120),
       updatedAt: conversation.updatedAt,
       messages,
+      ...(pinned ? { pinned: true } : {}),
+      ...(customTitle ? { customTitle } : {}),
     };
 
-    const existing = loadConversations().filter(
-      (candidate) => candidate.id !== entry.id,
-    );
+    const existing = all.filter((candidate) => candidate.id !== entry.id);
 
     const next = [entry, ...existing]
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .slice(0, MAX_CONVERSATIONS);
+
+    return writeConversations(next);
+  } catch {
+    return [];
+  }
+}
+
+/** Sets or clears (empty title) the user's custom title for a chat. */
+export function renameConversation(
+  id: string,
+  title: string,
+): StoredConversation[] {
+  try {
+    const trimmed = title.trim().slice(0, 120);
+
+    const next = loadConversations().map((entry) =>
+      entry.id === id
+        ? {
+            ...entry,
+            ...(trimmed ? { customTitle: trimmed } : { customTitle: undefined }),
+          }
+        : entry,
+    );
+
+    return writeConversations(next);
+  } catch {
+    return [];
+  }
+}
+
+export function setConversationPinned(
+  id: string,
+  pinned: boolean,
+): StoredConversation[] {
+  try {
+    const next = loadConversations().map((entry) =>
+      entry.id === id ? { ...entry, pinned } : entry,
+    );
 
     return writeConversations(next);
   } catch {
