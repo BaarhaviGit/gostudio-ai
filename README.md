@@ -100,10 +100,13 @@ Eight image models:
 ## Honest limitations
 
 - **Video is not available on this key** — image models only for now.
+- **Video upload isn't supported yet** — attaching videos comes with video support.
 - **History is per browser** — clearing site data or switching browsers starts fresh.
 - **Uploaded images expire after 7 days** — fal-hosted files are temporary.
 - **Daily limits are best-effort** — the server cap is in memory, per instance, and resets on serverless cold starts. The per-browser limit can be bypassed.
 - **Retry may use credit again** — a run that already started may still be executing server-side.
+- **Pasted image URLs need an extension** — only https links ending in `.png`, `.jpg`/`.jpeg` or `.webp` are picked up from text; use the attach button for anything else.
+- **The agent decides when to ask** — the question/approval card is wired up, but a vague prompt may simply get a best-guess result instead of a question.
 - **The agent may fall back to code-based edits** when an edit model is unavailable, so results can vary.
 - The access code only deters casual use; it is not per-user authentication.
 

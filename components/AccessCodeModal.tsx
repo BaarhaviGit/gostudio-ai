@@ -45,7 +45,8 @@ export function AccessCodeModal({ initialError, onSubmit }: Props) {
           Access code required
         </h2>
         <p className="mt-1 text-sm text-muted">
-          This app is protected. Enter the shared access code to keep going.
+          This app is protected. Enter the shared access code to keep going. It
+          was shared in the application email.
         </p>
 
         <label className="mt-4 block">
