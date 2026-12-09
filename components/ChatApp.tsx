@@ -998,7 +998,7 @@ export function ChatApp({
             title="Drag to resize · double-click to reset"
             className="group absolute inset-y-0 -right-1 z-20 w-2 cursor-col-resize touch-none"
           >
-            <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-transparent transition group-hover:bg-[var(--accent)] group-focus-visible:bg-[var(--accent)]" />
+            <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-zinc-400 transition group-hover:w-0.5 group-hover:bg-[var(--accent)] group-focus-visible:w-0.5 group-focus-visible:bg-[var(--accent)] dark:bg-zinc-500" />
           </div>
         )}
       </aside>
