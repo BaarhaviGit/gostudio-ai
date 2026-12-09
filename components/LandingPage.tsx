@@ -45,6 +45,25 @@ const NOTES = [
   "An access code may be required to use the app.",
 ];
 
+const NEXT_UP = [
+  {
+    title: "Login + server-side history",
+    body: "Chats that follow you across devices instead of one browser.",
+  },
+  {
+    title: "Video generation",
+    body: "Short clips alongside images, once the models are on the key.",
+  },
+  {
+    title: "Saved skills & recipes",
+    body: "Keep a prompt you liked and reuse it in one click.",
+  },
+  {
+    title: "Safer retry & richer forms",
+    body: "Fewer double charges and clearer follow-up questions from the agent.",
+  },
+];
+
 function ToolCard({ tool }: { tool: StudioTool }) {
   return (
     <article className="group flex flex-col rounded-2xl border border-line bg-background p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-card">
@@ -123,6 +142,10 @@ export function LandingPage() {
         </header>
 
         <section className="flex flex-col items-center py-14 text-center sm:py-20 lg:py-24">
+          <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 font-poppins text-[10px] font-medium uppercase tracking-[0.18em] text-muted">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            Version 1 · shipped
+          </span>
           <h1 className="max-w-3xl text-4xl font-light leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
             Create and edit images
             <span className="block italic text-muted">by chatting</span>
@@ -237,6 +260,40 @@ export function LandingPage() {
                   <CheckIcon className="h-3 w-3" />
                 </span>
                 {note}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section
+          aria-labelledby="next-title"
+          className="border-t border-line py-16"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <h2
+              id="next-title"
+              className="text-2xl font-semibold tracking-tight sm:text-3xl"
+            >
+              Version 2 is on the way
+            </h2>
+            <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-poppins text-[10px] font-medium uppercase tracking-wide text-muted">
+              Upcoming
+            </span>
+          </div>
+          <p className="mt-2 max-w-xl text-sm text-muted">
+            What we&apos;re building next, in rough priority order.
+          </p>
+
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+            {NEXT_UP.map((item) => (
+              <li
+                key={item.title}
+                className="rounded-xl border border-dashed border-line bg-surface px-4 py-3"
+              >
+                <p className="text-sm font-medium">{item.title}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                  {item.body}
+                </p>
               </li>
             ))}
           </ul>
